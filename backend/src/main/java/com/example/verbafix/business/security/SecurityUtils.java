@@ -1,4 +1,4 @@
-package com.example.verbafix.security;
+package com.example.verbafix.business.security;
 
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;

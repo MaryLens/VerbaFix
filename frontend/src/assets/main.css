@@ -1,0 +1,300 @@
+/* ===== colors ===== */
+:root {
+    --color-bg: #0f0a1e;
+    --color-bg-container: rgba(30, 15, 60, 0.7);
+    --color-bg-filed: rgba(47, 25, 90, 0.7);
+    --color-primary: #7c3aed;
+    --color-primary-hover: #6d28d9;
+    --color-text: #e8e0f5;
+    --color-text-purple: #9370b8;
+    --color-text-soft: #c4b5d9;
+    --color-border: #3b1f6e;
+    --color-border-hover: #572597;
+    --purple-hot: #c084fc;
+    --purple-cold: #818cf8;
+    --color-error: #f87171;
+    --color-success: #34d399;
+    --color-warning: #f59e0b;
+}
+
+
+/* ===== classes ===== */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+button{
+    cursor: pointer;
+}
+
+body {
+    font-family: 'Segoe UI', sans-serif;
+    background: var(--color-bg);
+    color: var(--color-text);
+    min-height: 100vh;
+}
+
+h1, h2, h3 {
+    color: var(--color-text);
+}
+
+a {
+    color: var(--color-text-soft);
+    text-decoration: none;
+    transition: color 0.2s;
+}
+
+p {
+    color: var(--color-text-soft);
+    text-decoration: none;
+    font-size: 0.9rem;
+}
+
+a:hover {
+    color: var(--color-text-purple);
+}
+
+
+/* ===== buttons ===== */
+.btn-form {
+    padding: 0.7rem 0.9rem !important;
+    font-size: 0.9rem;
+    border: none;
+    border-radius: 8px;
+    margin-top: 1rem;
+}
+
+.btn-primary {
+    background: var(--color-primary);
+    color: white !important;
+    padding: 0.4rem 1rem;
+    border-radius: 8px;
+    transition: background 0.3s !important;
+}
+
+.btn-primary:hover:not(:disabled) {
+    background: var(--color-primary-hover)
+}
+
+.btn-primary:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.btn-outline {
+    background: transparent;
+    border: 1px solid var(--color-primary);
+    color: var(--color-text-soft);
+    padding: 0.4rem 1rem;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    transition: all 0.3s;
+}
+
+.btn-outline:hover {
+    border-color: var(--color-primary-hover);
+    color: var(--color-primary-hover);
+}
+
+/* ===== containers ===== */
+.card-row {
+    background: var(--color-bg-container);
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    padding: 1.2rem 1rem;
+    display: flex;
+    align-items: center;
+    flex-direction: row;
+    gap: 0.7rem;
+}
+.card-column {
+    background: var(--color-bg-container);
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    padding: 1.2rem 1rem;
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    gap: 0.7rem;
+}
+
+.login-signup-card {
+    background: var(--color-bg-container);
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    padding: 2rem;
+    max-width: 400px;
+    width: 100%;
+    text-align: center;
+}
+
+.card-to-hover {
+    background: var(--color-bg-container);
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    transition: border-color 0.2s;
+}
+
+.card-to-hover:hover {
+    border-color: var(--color-border-hover);
+}
+
+.login-signup-form {
+    margin-top: 2rem;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.login-signup-footer {
+    margin-top: 3rem;
+    color: var(--color-text-soft);
+    font-size: 0.9rem;
+}
+
+.login-signup-footer a {
+    color: var(--color-primary);
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.login-signup-footer a:hover {
+    text-decoration: underline;
+}
+
+.text-with-link {
+    margin-top: 0.5rem;
+    color: var(--color-text-soft);
+    font-size: 0.9rem;
+}
+
+.text-with-link a {
+    color: var(--color-primary);
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.text-with-link a:hover {
+    text-decoration: underline;
+}
+.text-with-link span {
+    color: var(--color-primary);
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.text-with-link span:hover {
+    text-decoration: underline;
+}
+
+.container-row {
+    display: flex;
+    align-items: center;
+    flex-direction: row;
+    gap: 0.5rem;
+}
+.container-column{
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+/* ===== fields ===== */
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.field label {
+    color: var(--color-text-soft);
+    font-size: 0.9rem;
+}
+
+.field input {
+    background-color: var(--color-bg-filed) !important;
+    border: 1px solid var(--color-primary);
+    border-radius: 8px;
+    padding: 0.7rem 0.9rem;
+    color: var(--color-text) !important;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.field input:focus {
+    font-size: 0.9rem !important;
+    border-color: var(--color-primary-hover);
+}
+
+.field input::placeholder {
+    font-size: 0.9rem !important;
+    color: var(--color-text-soft) !important;
+}
+
+.field input:-webkit-autofill,
+.field input:-webkit-autofill:hover,
+.field input:-webkit-autofill:focus,
+.field input:-webkit-autofill:active {
+    -webkit-box-shadow: 0 0 0 1000px var(--color-bg-filed) inset !important;
+    -webkit-text-fill-color: var(--color-text) !important;
+    caret-color: var(--color-text);
+    font-size: 0.9rem !important;
+    border-color: var(--color-primary-hover);
+}
+
+/* ===== utils ===== */
+.error-msg {
+    color: var(--color-error);
+    font-size: 0.9rem;
+    text-align: center;
+}
+
+.accent {
+    color: var(--color-primary);
+}
+
+.page {
+    min-height: calc(100vh - 130px - 180px);
+    max-width: 1200px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    margin: 30px 20px 50px 20px;
+    align-self: center;
+    width: 100%;
+}
+
+/* ===== images ===== */
+.logo-img {
+    height: 32px;
+    width: auto;
+    object-fit: contain;
+}
+
+/* ===== texts ===== */
+.text-link-purple {
+    color: var(--color-text-soft);
+    text-decoration: none;
+    transition: color 0.3s;
+    cursor: pointer;
+}
+
+.text-link-purple:hover {
+    color: var(--color-text-purple);
+}
+
+.text-1-1-rem {
+    color: var(--color-text-soft);
+    font-size: 1.1rem;
+}
+
+.text-0-9-rem {
+    color: var(--color-text-soft);
+    font-size: 0.9rem;
+}
