@@ -24,7 +24,7 @@
       <div class="report-card">
         <h2>📝 Transcript</h2>
         <div class="transcript">
-          <p class="placeholder-text">Transcript will appear here after analysis...</p>
+          <p>{{ transcript || 'Transcript will appear here after analysis...' }}</p>
         </div>
       </div>
 
@@ -43,9 +43,7 @@
 
         <h2 style="margin-top:1.5rem">💡 Recommendations</h2>
         <ul class="recs">
-          <li>Practice pausing instead of using filler words</li>
-          <li>Record yourself regularly and review playback</li>
-          <li>Slow down your speaking pace for clarity</li>
+          <li v-for="(r, i) in recommendations" :key="i">{{ r }}</li>
         </ul>
       </div>
     </div>
@@ -53,19 +51,60 @@
 </template>
 
 <script setup>
-// TODO: load real data from /api/analysis/:id
-const filename = 'sample_speech.mp3'
-const duration = '3:42'
-const date = 'Mar 2, 2026'
+import { ref, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
+import axios from 'axios'
 
-const metrics = [
+const route = useRoute()
+const filename = ref('—')
+const duration = ref('—')
+const date = ref('—')
+const transcript = ref('')
+const fillerWords = ref([])
+const recommendations = ref([])
+const metrics = ref([
   { label: 'Filler Words', value: '—', color: '#c084fc' },
-  { label: 'Pauses', value: '—', color: '#818cf8' },
-  { label: 'Speech Rate', value: '—', color: '#34d399' },
-  { label: 'Clarity Score', value: '—', color: '#f59e0b' },
-]
+  { label: 'Long Pauses', value: '—', color: '#818cf8' },
+  { label: 'Speech Duration', value: '—', color: '#34d399' },
+  { label: 'Repetitions', value: '—', color: '#f59e0b' },
+])
 
-const fillerWords = []
+onMounted(async () => {
+  try {
+    const res = await axios.get(`http://localhost:8080/api/audio/${route.params.id}/report`, {
+      headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+    })
+
+    const data = res.data
+    const report = data.reportJson ? JSON.parse(data.reportJson) : null
+
+    filename.value = data.originalFilename
+    date.value = new Date(data.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    transcript.value = report?.transcript || 'No transcript available'
+
+    if (report) {
+      duration.value = report.pauses?.total_duration
+          ? `${Math.floor(report.pauses.total_duration / 60)}:${Math.floor(report.pauses.total_duration % 60).toString().padStart(2, '0')}`
+          : '—'
+
+      metrics.value[0].value = report.fillers?.total ?? '—'
+      metrics.value[1].value = report.pauses?.long_pauses_count ?? '—'
+      metrics.value[2].value = report.pauses?.speech_duration ? report.pauses.speech_duration + 's' : '—'
+      metrics.value[3].value = report.repetitions?.count ?? '—'
+
+      recommendations.value = report.recommendations || []
+
+      const maxCount = Math.max(...Object.values(report.fillers?.found || {}), 1)
+      fillerWords.value = Object.entries(report.fillers?.found || {}).map(([word, count]) => ({
+        word,
+        count,
+        pct: Math.round((count / maxCount) * 100)
+      }))
+    }
+  } catch (e) {
+    console.error(e)
+  }
+})
 </script>
 
 <style scoped>

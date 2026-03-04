@@ -1,0 +1,54 @@
+package com.example.verbafix.web.controllers;
+
+import com.example.verbafix.business.services.AudioAnalysisService;
+import com.example.verbafix.business.services.AudioService;
+import com.example.verbafix.dao.models.AudioRecord;
+import com.example.verbafix.dao.repositories.AudioRecordRepository;
+import com.example.verbafix.web.dto.AudioRecordResponseDTO;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.security.Principal;
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/audio")
+@RequiredArgsConstructor
+public class AudioController {
+
+    private final AudioService audioService;
+    private final AudioAnalysisService audioAnalysisService;
+    private final AudioRecordRepository audioRecordRepository;
+
+    @PostMapping("/upload")
+    public ResponseEntity<AudioRecordResponseDTO> upload(
+            @RequestParam("file") MultipartFile file,
+            Principal principal) throws IOException {
+        return ResponseEntity.ok(audioService.uploadAudio(principal.getName(), file));
+    }
+
+    @GetMapping("/my")
+    public ResponseEntity<List<AudioRecordResponseDTO>> getMyAudios(Principal principal) {
+        return ResponseEntity.ok(audioService.getUserAudios(principal.getName()));
+    }
+
+    @PostMapping("/{id}/analyze")
+    public ResponseEntity<AudioRecordResponseDTO> analyze(
+            @PathVariable Long id,
+            Principal principal) {
+        return ResponseEntity.ok(audioAnalysisService.analyze(id));
+    }
+
+    @GetMapping("/{id}/report")
+    public ResponseEntity<AudioRecordResponseDTO> getReport(
+            @PathVariable Long id,
+            Principal principal) {
+        AudioRecord record = audioRecordRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Not found"));
+        return ResponseEntity.ok(audioAnalysisService.toResponse(record));
+    }
+}
+

@@ -46,15 +46,57 @@
 </template>
 
 <script setup>
-const stats = [
-  {icon: '📁', value: '0', label: 'Total Analyses'},
-  {icon: '🔎', value: '0', label: 'Filler Words Found'},
-  {icon: '⏸️', value: '0', label: 'Pauses Detected'},
-  {icon: '✨', value: '0', label: 'Files Cleaned'},
-]
+import { ref, onMounted } from 'vue'
+import axios from 'axios'
 
-// TODO: load from /api/analyses
-const analyses = []
+const analyses = ref([])
+const stats = ref([
+  { icon: '📁', value: '0', label: 'Total Analyses' },
+  { icon: '🔎', value: '0', label: 'Filler Words Found' },
+  { icon: '⏸️', value: '0', label: 'Pauses Detected' },
+  { icon: '✨', value: '0', label: 'Files Cleaned' },
+])
+
+onMounted(async () => {
+  try {
+    const res = await axios.get('http://localhost:8080/api/audio/my', {
+      headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+    })
+
+    analyses.value = res.data.map(r => {
+      const report = r.reportJson ? JSON.parse(r.reportJson) : null
+      return {
+        id: r.id,
+        filename: r.originalFilename,
+        date: new Date(r.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+        duration: report?.pauses?.total_duration ? formatDuration(report.pauses.total_duration) : '—',
+        fillers: report?.fillers?.total ?? '—',
+        pauses: report?.pauses?.long_pauses_count ?? '—',
+        status: r.status
+      }
+    })
+
+    const total = analyses.value.length
+    const totalFillers = analyses.value.reduce((sum, a) => sum + (Number(a.fillers) || 0), 0)
+    const totalPauses = analyses.value.reduce((sum, a) => sum + (Number(a.pauses) || 0), 0)
+    const cleaned = 0
+
+    stats.value[0].value = total
+    stats.value[1].value = totalFillers
+    stats.value[2].value = totalPauses
+    stats.value[3].value = cleaned
+
+  } catch (e) {
+    console.error(e)
+  }
+})
+
+function formatDuration(seconds) {
+  const m = Math.floor(seconds / 60)
+  const s = Math.floor(seconds % 60)
+  return `${m}:${s.toString().padStart(2, '0')}`
+}
+
 </script>
 
 <style scoped>

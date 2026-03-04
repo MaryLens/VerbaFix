@@ -13,7 +13,8 @@
         </template>
 
         <template v-else>
-          <a href="/dashboard" class="text-link-purple">Dashboard</a>
+          <a v-if="isAdmin" href="/admin" class="text-link-purple">Dashboard</a>
+          <a v-else href="/dashboard" class="text-link-purple">Dashboard</a>
 
           <a href="/profile" class="avatar-nav">
             <img v-if="avatarUrl"
@@ -45,6 +46,8 @@ const initials = computed(() => {
   const name = localStorage.getItem('username') || ''
   return name.slice(0, 2).toUpperCase()
 })
+const isAdmin = computed(() => localStorage.getItem('role') === 'ADMIN')
+
 onMounted(() => {
   avatarUrl.value = localStorage.getItem('avatarUrl') || ''
 })
@@ -55,6 +58,7 @@ function logout() {
   router.push('/')
   window.location.href = '/'
 }
+
 </script>
 
 <style scoped>

@@ -26,7 +26,7 @@ public class UserService {
     private final JwtUtils jwtUtils;
     private final AuthenticationManager authenticationManager;
 
-    public AuthResponse register(UserRegisterDTO request) {
+    public AuthResponseDTO register(UserRegisterDTO request) {
         if (userRepository.findByUsername(request.getUsername()) != null) {
             throw new RuntimeException("Username already taken");
         }
@@ -37,20 +37,23 @@ public class UserService {
         user.setRoles(Set.of("ROLE_USER"));
         userRepository.save(user);
         String token = jwtUtils.generateToken(user.getUsername());
-        return new AuthResponse(token, user.getUsername());
+        String role = user.getRoles().contains("ROLE_ADMIN") ? "ADMIN" : "USER";
+        return new AuthResponseDTO(token, user.getUsername(), role);
     }
 
-    public AuthResponse login(UserLoginDTO request) {
+    public AuthResponseDTO login(UserLoginDTO request) {
         authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword())
         );
         String token = jwtUtils.generateToken(request.getUsername());
-        return new AuthResponse(token, request.getUsername());
+        User user = userRepository.findByUsername(request.getUsername());
+        String role = user.getRoles().contains("ROLE_ADMIN") ? "ADMIN" : "USER";
+        return new AuthResponseDTO(token, request.getUsername(), role);
     }
 
-    public UserProfileResponse getProfile(String username) {
+    public UserProfileResponseDTO getProfile(String username) {
         User user = userRepository.findByUsername(username);
-        return new UserProfileResponse(
+        return new UserProfileResponseDTO(
                 user.getId(),
                 user.getUsername(),
                 user.getEmail(),
@@ -59,7 +62,7 @@ public class UserService {
         );
     }
 
-    public UserProfileResponse updateProfile(String username, UpdateProfileRequest request) {
+    public UserProfileResponseDTO updateProfile(String username, UpdateProfileRequestDTO request) {
         User user = userRepository.findByUsername(username);
 
         if (request.getUsername() != null && !request.getUsername().isBlank()) {
@@ -75,13 +78,13 @@ public class UserService {
 
         String newToken = jwtUtils.generateToken(user.getUsername());
 
-        return new UserProfileResponse(
+        return new UserProfileResponseDTO(
                 user.getId(), user.getUsername(),
                 user.getEmail(), user.getAvatarUrl(), newToken
         );
     }
 
-    public UserProfileResponse uploadAvatar(String username, MultipartFile file) throws IOException {
+    public UserProfileResponseDTO uploadAvatar(String username, MultipartFile file) throws IOException {
         User user = userRepository.findByUsername(username);
 
         String uploadDir = System.getProperty("user.dir") + "/uploads/avatars/";
@@ -95,7 +98,7 @@ public class UserService {
         user.setAvatarUrl("/uploads/avatars/" + filename);
         userRepository.save(user);
 
-        return new UserProfileResponse(user.getId(), user.getUsername(), user.getEmail(), user.getAvatarUrl(), null);
+        return new UserProfileResponseDTO(user.getId(), user.getUsername(), user.getEmail(), user.getAvatarUrl(), null);
     }
 
 }

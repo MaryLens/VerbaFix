@@ -45,11 +45,15 @@
 
 <script setup>
 import {ref} from 'vue'
+import axios from 'axios'
+import { useRouter } from 'vue-router'
 
 const file = ref(null)
 const loading = ref(false)
 const isDragging = ref(false)
 const fileInput = ref(null)
+
+const router = useRouter()
 
 const features = [
   {
@@ -92,10 +96,28 @@ function formatSize(bytes) {
 
 async function analyze() {
   loading.value = true
-  // TODO: add axios and send to /api/analysis
-  setTimeout(() => {
+  try {
+    const formData = new FormData()
+    formData.append('file', file.value)
+
+    const res = await axios.post('http://localhost:8080/api/audio/upload', formData, {
+      headers: {
+        Authorization: `Bearer ${localStorage.getItem('token')}`,
+        'Content-Type': 'multipart/form-data'
+      }
+    })
+
+    const audioId = res.data.id
+
+    await axios.post(`http://localhost:8080/api/audio/${audioId}/analyze`, {}, {
+      headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+    })
+    router.push(`/analysis/${audioId}`)
+  } catch (e) {
+    alert('Error uploading file. Please log in.')
+  } finally {
     loading.value = false
-  }, 2000)
+  }
 }
 </script>
 

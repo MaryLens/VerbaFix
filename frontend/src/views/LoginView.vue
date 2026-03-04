@@ -47,6 +47,7 @@ async function handleLogin() {
     const data = await loginUser(form.value)
     localStorage.setItem('token', data.token)
     localStorage.setItem('username', data.username)
+    localStorage.setItem('role', data.role)
     await router.push('/dashboard')
     window.location.href = '/dashboard'
   } catch (e) {

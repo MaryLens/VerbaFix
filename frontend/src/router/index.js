@@ -5,6 +5,7 @@ import RegisterView from '../views/RegisterView.vue'
 import DashboardView from '../views/DashboardView.vue'
 import AnalysisView from '../views/AnalysisView.vue'
 import ProfileView from '../views/ProfileView.vue'
+import AdminDashboardView from "@/views/AdminDashboardView.vue";
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -15,7 +16,7 @@ const router = createRouter({
     { path: '/dashboard', component: DashboardView },
     { path: '/analysis/:id', component: AnalysisView },
     { path: '/profile', component: ProfileView },
+    { path: '/admin', component: AdminDashboardView },
   ],
 })
-
 export default router

@@ -5,7 +5,7 @@ import lombok.Data;
 
 @Data
 @AllArgsConstructor
-public class UserProfileResponse {
+public class UserProfileResponseDTO {
     private Long id;
     private String username;
     private String email;

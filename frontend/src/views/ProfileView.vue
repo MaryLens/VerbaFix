@@ -79,7 +79,7 @@ async function updateProfile() {
   try {
     const res = await api.put('/api/user/profile', form.value)
     profile.value = res.data
-    // Обновляем токен и username в localStorage
+
     localStorage.setItem('username', res.data.username)
     if (res.data.token) {
       localStorage.setItem('token', res.data.token)

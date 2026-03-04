@@ -1,7 +1,7 @@
 package com.example.verbafix.web.controllers;
 
 import com.example.verbafix.business.services.UserService;
-import com.example.verbafix.web.dto.AuthResponse;
+import com.example.verbafix.web.dto.AuthResponseDTO;
 import com.example.verbafix.web.dto.UserLoginDTO;
 import com.example.verbafix.web.dto.UserRegisterDTO;
 import io.swagger.v3.oas.annotations.Operation;
@@ -23,13 +23,13 @@ public class AuthController {
 
     @PostMapping("/register")
     @Operation(summary = "Register a new user")
-    public ResponseEntity<AuthResponse> register(@RequestBody UserRegisterDTO request) {
+    public ResponseEntity<AuthResponseDTO> register(@RequestBody UserRegisterDTO request) {
         return ResponseEntity.ok(userService.register(request));
     }
 
     @PostMapping("/login")
     @Operation(summary = "Login and get JWT token")
-    public ResponseEntity<AuthResponse> login(@RequestBody UserLoginDTO request) {
+    public ResponseEntity<AuthResponseDTO> login(@RequestBody UserLoginDTO request) {
         return ResponseEntity.ok(userService.login(request));
     }
 }

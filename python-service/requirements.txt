@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+openai-whisper
+librosa
+noisereduce
+soundfile
+numpy
+language-tool-python

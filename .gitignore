@@ -15,7 +15,21 @@ frontend/.env.*.local
 *.iml
 *.iws
 *.ipr
+.venv/
 
 # OS
 .DS_Store
 Thumbs.db
+
+#files
+uploads/
+
+#python
+python-service/__pycache__/
+python-service/*.pyc
+python-service/.venv/
+python-service/venv/
+
+#Maven
+target/
+
