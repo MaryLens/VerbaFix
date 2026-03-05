@@ -6,6 +6,9 @@ import com.example.verbafix.dao.models.AudioRecord;
 import com.example.verbafix.dao.repositories.AudioRecordRepository;
 import com.example.verbafix.web.dto.AudioRecordResponseDTO;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -50,5 +53,21 @@ public class AudioController {
                 .orElseThrow(() -> new RuntimeException("Not found"));
         return ResponseEntity.ok(audioAnalysisService.toResponse(record));
     }
+
+    @GetMapping("/{id}/pdf")
+    public ResponseEntity<byte[]> downloadPdf(@PathVariable Long id) throws IOException {
+        byte[] pdf = audioAnalysisService.generatePdf(id);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=report_" + id + ".pdf")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(pdf);
+    }
+
+    @GetMapping("/{id}/clean")
+    public ResponseEntity<Resource> cleanAudio(@PathVariable Long id) throws IOException {
+        return audioAnalysisService.cleanAudio(id);
+    }
+
+
 }
 

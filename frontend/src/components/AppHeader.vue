@@ -55,6 +55,8 @@ onMounted(() => {
 function logout() {
   localStorage.removeItem('token')
   localStorage.removeItem('username')
+  localStorage.removeItem('avatarUrl')
+  localStorage.removeItem('role')
   router.push('/')
   window.location.href = '/'
 }

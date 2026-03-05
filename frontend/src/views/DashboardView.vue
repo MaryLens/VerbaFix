@@ -27,8 +27,8 @@
     </div>
 
     <div v-else class="analyses-list">
-      <div class="card-to-hover" v-for="a in analyses" :key="a.id">
-        <div class="container-column">
+      <div class="card-column" v-for="a in analyses" :key="a.id">
+        <div class="container-row">
           <span class="analysis-icon">🎵</span>
           <div>
             <p class="text-1-1-rem">{{ a.filename }}</p>
@@ -39,7 +39,7 @@
           <span class="badge filler">{{ a.fillers }} fillers</span>
           <span class="badge pause">{{ a.pauses }} pauses</span>
         </div>
-        <a :href="`/analysis/${a.id}`" class="btn-primary">View Report →</a>
+        <a :href="`/analysis/${a.id}`" class="btn-primary" style="max-width: 300px; width: 100%">View Report →</a>
       </div>
     </div>
   </main>
@@ -121,9 +121,11 @@ function formatDuration(seconds) {
 }
 
 .analyses-list {
+  margin-top: 1.5rem;
   display: flex;
   flex-direction: column;
   gap: 0.8rem;
+  width: 100%;
 }
 
 .analysis-icon {

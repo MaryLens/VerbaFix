@@ -71,6 +71,7 @@ a:hover {
     padding: 0.4rem 1rem;
     border-radius: 8px;
     transition: background 0.3s !important;
+    text-align: center;
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -88,8 +89,8 @@ a:hover {
     color: var(--color-text-soft);
     padding: 0.4rem 1rem;
     border-radius: 8px;
-    font-size: 0.95rem;
     transition: all 0.3s;
+    text-align: center;
 }
 
 .btn-outline:hover {
@@ -107,6 +108,7 @@ a:hover {
     align-items: center;
     flex-direction: row;
     gap: 0.7rem;
+    flex: 1;
 }
 .card-column {
     background: var(--color-bg-container);
@@ -117,6 +119,7 @@ a:hover {
     align-items: center;
     flex-direction: column;
     gap: 0.7rem;
+    flex: 1;
 }
 
 .login-signup-card {
@@ -194,7 +197,7 @@ a:hover {
     display: flex;
     align-items: center;
     flex-direction: row;
-    gap: 0.5rem;
+    gap: 1rem;
 }
 .container-column{
     display: flex;

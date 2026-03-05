@@ -33,7 +33,7 @@
       </div>
     </div>
 
-    <div class="container-row" style="margin-top: 2rem; gap: 1.5rem">
+    <div class="container-row" style="margin-top: 2rem; gap: 1.5rem; align-items: stretch;">
       <div class="card-column" v-for="f in features" :key="f.title">
         <span class="feature-icon">{{ f.icon }}</span>
         <h3>{{ f.title }}</h3>

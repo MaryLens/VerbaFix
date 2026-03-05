@@ -9,12 +9,13 @@ from filler_words import get_filler_words
 model = whisper.load_model("base")
 
 def transcribe(file_path: str) -> dict:
-    result = model.transcribe(file_path)
+    result = model.transcribe(file_path, word_timestamps=True)
     return {
         "text": result["text"],
         "language": result["language"],
         "segments": result["segments"]
     }
+
 
 def analyze_fillers(text: str, language: str) -> dict:
     all_words = get_filler_words()
@@ -40,7 +41,7 @@ def analyze_pauses(file_path: str) -> dict:
         pause_start = intervals[i-1][1] / sr
         pause_end = intervals[i][0] / sr
         pause_len = pause_end - pause_start
-        if pause_len > 0.5:  # паузы длиннее 0.5 сек
+        if pause_len > 0.5:
             pauses.append(round(pause_len, 2))
 
     return {
@@ -97,3 +98,68 @@ def full_analyze(file_path: str) -> dict:
         "repetitions": repetitions,
         "recommendations": recommendations
     }
+def get_filler_intervals(segments: list, filler_set: set, sr: int) -> list:
+    intervals = []
+    padding = 0.15
+    for seg in segments:
+        words = seg.get("words", [])
+        for word_info in words:
+            word = word_info.get("word", "").strip().lower()
+            word = word.strip(".,!?-—\"'")
+            if word in filler_set:
+                start = max(0, word_info["start"] - padding)
+                end = word_info["end"] + padding
+                start_sample = int(start * sr)
+                end_sample = int(end * sr)
+                intervals.append((start_sample, end_sample))
+    return intervals
+
+def clean_audio(file_path: str, segments: list) -> str:
+    y, sr = librosa.load(file_path, sr=None)
+
+    noise_sample = y[:int(sr * 0.5)] if len(y) > sr * 0.5 else y
+    y_clean = nr.reduce_noise(
+        y=y,
+        sr=sr,
+        y_noise=noise_sample,
+        prop_decrease=0.6,
+        stationary=True
+    )
+
+    all_fillers = get_filler_words()
+    filler_set = set(all_fillers["ru"] + all_fillers["en"])
+
+    remove_intervals = []
+    for seg in segments:
+        words = seg.get("words", [])
+        for word_info in words:
+            word = word_info.get("word", "").strip().lower().strip(".,!?-—\"'")
+            if word in filler_set:
+                start_sample = int(word_info["start"] * sr)
+                end_sample = int(word_info["end"] * sr)
+                remove_intervals.append((start_sample, end_sample))
+
+    keep_parts = []
+    prev_end = 0
+
+    for start, end in sorted(remove_intervals):
+        if start > prev_end:
+            keep_parts.append(y_clean[prev_end:start])
+        prev_end = end
+
+    if prev_end < len(y_clean):
+        keep_parts.append(y_clean[prev_end:])
+
+    y_result = np.concatenate(keep_parts) if keep_parts else y_clean
+
+    max_val = np.max(np.abs(y_result))
+    if max_val > 0:
+        y_result = y_result / max_val * 0.9
+
+    output_path = file_path.rsplit(".", 1)[0] + "_cleaned.wav"
+    sf.write(output_path, y_result, sr)
+    return output_path
+
+
+
+

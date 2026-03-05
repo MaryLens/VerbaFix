@@ -34,6 +34,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { loginUser } from '../api/auth.js'
+import axios from "axios";
 
 const router = useRouter()
 const loading = ref(false)
@@ -48,8 +49,15 @@ async function handleLogin() {
     localStorage.setItem('token', data.token)
     localStorage.setItem('username', data.username)
     localStorage.setItem('role', data.role)
-    await router.push('/dashboard')
-    window.location.href = '/dashboard'
+    try {
+      const profile = await axios.get('http://localhost:8080/api/user/profile', {
+        headers: { Authorization: `Bearer ${data.token}` }
+      })
+      localStorage.setItem('avatarUrl', profile.data.avatarUrl || '')
+    } catch {
+      localStorage.setItem('avatarUrl', '')
+    }
+    window.location.href = data.role === 'ADMIN' ? '/admin' : '/dashboard'
   } catch (e) {
     error.value = 'Invalid username or password'
   } finally {
