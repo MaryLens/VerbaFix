@@ -29,6 +29,7 @@ python-service/__pycache__/
 python-service/*.pyc
 python-service/.venv/
 python-service/venv/
+python-service/.env
 
 #Maven
 target/

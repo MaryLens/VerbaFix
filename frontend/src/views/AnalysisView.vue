@@ -12,8 +12,20 @@
         <button class="btn-outline" style="width: 100%; font-size: 1rem"
                 @click="downloadPdf">⬇ Download PDF
         </button>
-        <button class="btn-primary" style="width: 100%; font-size: 1rem"
-                @click="cleanAudio">✨ Clean Audio
+        <button
+            v-if="!isCleaned"
+            class="btn-primary"
+            style="width:100%; font-size:1rem"
+            :disabled="cleaningLoading"
+            @click="cleanAudio">
+          {{ cleaningLoading ? '⏳ Cleaning...' : '✨ Clean Audio' }}
+        </button>
+        <button
+            v-else
+            class="btn-outline"
+            style="width:100%; font-size:1rem"
+            @click="downloadCleaned">
+          ⬇ Download Cleaned
         </button>
 
       </div>
@@ -23,6 +35,19 @@
       <div class="card-column" style="width: 100%" v-for="m in metrics" :key="m.label">
         <p class="metric-value" :style="{ color: m.color }">{{ m.value }}</p>
         <p class="text-0-9-rem">{{ m.label }}</p>
+      </div>
+    </div>
+    <div class="card-column" style="width:100%; margin-top:1.5rem">
+      <h2 style="align-self:flex-start">🎧 Listen</h2>
+      <div class="container-row" style="width:100%; flex-wrap:wrap; gap:1.5rem">
+        <div class="player-block">
+          <p class="text-0-9-rem">Original recording</p>
+          <audio controls :src="originalAudioUrl" style="width:100%; margin-top:0.5rem"></audio>
+        </div>
+        <div class="player-block" v-if="isCleaned">
+          <p class="text-0-9-rem">Cleaned recording</p>
+          <audio controls :src="cleanedAudioUrl" style="width:100%; margin-top:0.5rem"></audio>
+        </div>
       </div>
     </div>
 
@@ -75,6 +100,12 @@ const metrics = ref([
   {label: 'Speech Duration', value: '—', color: '#34d399'},
   {label: 'Repetitions', value: '—', color: '#f59e0b'},
 ])
+const isCleaned = ref(false)
+const cleaningLoading = ref(false)
+const originalAudioUrl = ref('')
+const cleanedAudioUrl = ref('')
+const audioId = route.params.id
+const token = localStorage.getItem('token')
 
 async function downloadPdf() {
   const res = await axios.get(`http://localhost:8080/api/audio/${route.params.id}/pdf`, {
@@ -90,8 +121,22 @@ async function downloadPdf() {
 }
 
 async function cleanAudio() {
-  const res = await axios.get(`http://localhost:8080/api/audio/${route.params.id}/clean`, {
-    headers: {Authorization: `Bearer ${localStorage.getItem('token')}`},
+  cleaningLoading.value = true
+  try {
+    await axios.get(`http://localhost:8080/api/audio/${audioId}/clean`, {
+      headers: { Authorization: `Bearer ${token}` },
+      responseType: 'blob'
+    })
+    isCleaned.value = true
+    cleanedAudioUrl.value = `http://localhost:8080/api/audio/${audioId}/stream-cleaned`
+  } finally {
+    cleaningLoading.value = false
+  }
+}
+
+async function downloadCleaned() {
+  const res = await axios.get(`http://localhost:8080/api/audio/${audioId}/clean`, {
+    headers: { Authorization: `Bearer ${token}` },
     responseType: 'blob'
   })
   const url = URL.createObjectURL(res.data)
@@ -110,6 +155,12 @@ onMounted(async () => {
 
     const data = res.data
     const report = data.reportJson ? JSON.parse(data.reportJson) : null
+
+    isCleaned.value = data.isCleaned
+    originalAudioUrl.value = `http://localhost:8080/api/audio/${audioId}/stream`
+    if (data.isCleaned) {
+      cleanedAudioUrl.value = `http://localhost:8080/api/audio/${audioId}/stream-cleaned`
+    }
 
     filename.value = data.originalFilename
     date.value = new Date(data.createdAt).toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'})
@@ -189,5 +240,14 @@ onMounted(async () => {
   list-style-position: inside;
   padding-left: 0;
 }
+
+.player-block {
+  flex: 1;
+  min-width: 250px;
+  background: var(--color-bg-filed);
+  border-radius: 10px;
+  padding: 1rem;
+}
+
 
 </style>

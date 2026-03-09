@@ -6,6 +6,7 @@ import com.example.verbafix.dao.models.AudioRecord;
 import com.example.verbafix.dao.repositories.AudioRecordRepository;
 import com.example.verbafix.web.dto.AudioRecordResponseDTO;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -14,6 +15,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.security.Principal;
 import java.util.List;
 
@@ -68,6 +71,37 @@ public class AudioController {
         return audioAnalysisService.cleanAudio(id);
     }
 
+    @GetMapping("/{id}/stream")
+    public ResponseEntity<Resource> streamAudio(@PathVariable Long id) throws IOException {
+        AudioRecord record = audioRecordRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Not found"));
+        Path path = Paths.get(record.getFilePath());
+        Resource resource = new FileSystemResource(path);
+        String contentType = record.getOriginalFilename().endsWith(".mp3")
+                ? "audio/mpeg" : "audio/wav";
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(contentType))
+                .body(resource);
+    }
+
+    @GetMapping("/{id}/stream-cleaned")
+    public ResponseEntity<Resource> streamCleaned(@PathVariable Long id) throws IOException {
+        AudioRecord record = audioRecordRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Not found"));
+        if (record.getCleanedFilePath() == null)
+            return ResponseEntity.notFound().build();
+        Path path = Paths.get(record.getCleanedFilePath());
+        Resource resource = new FileSystemResource(path);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType("audio/wav"))
+                .body(resource);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteAudio(@PathVariable Long id, Principal principal) {
+        audioService.deleteAudio(id, principal.getName());
+        return ResponseEntity.noContent().build();
+    }
 
 }
 

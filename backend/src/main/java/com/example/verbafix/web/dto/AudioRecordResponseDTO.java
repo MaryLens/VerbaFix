@@ -14,5 +14,6 @@ public class AudioRecordResponseDTO {
     private String transcript;
     private String reportJson;
     private LocalDateTime createdAt;
+    private boolean cleaned;
 
 }

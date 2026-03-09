@@ -72,7 +72,8 @@ public class AudioAnalysisService {
         return new AudioRecordResponseDTO(
                 r.getId(), r.getOriginalFilename(),
                 r.getStatus(), r.getTranscript(),
-                r.getReportJson(), r.getCreatedAt()
+                r.getReportJson(), r.getCreatedAt(),
+                r.getCleanedFilePath() != null
         );
     }
 
@@ -85,55 +86,71 @@ public class AudioAnalysisService {
                 ? mapper.readValue(record.getReportJson(), Map.class)
                 : new HashMap();
 
+        String language = (String) report.getOrDefault("language", "en");
+        boolean isRu = "ru".equals(language);
+
         PdfFont font = PdfFontFactory.createFont(
-                "C:/Windows/Fonts/arial.ttf",
-                PdfEncodings.IDENTITY_H
-        );
+                "C:/Windows/Fonts/arial.ttf", PdfEncodings.IDENTITY_H);
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        PdfWriter writer = new PdfWriter(out);
-        PdfDocument pdf = new PdfDocument(writer);
-        Document doc = new Document(pdf);
+        Document doc = new Document(new PdfDocument(new PdfWriter(out)));
         doc.setFont(font);
 
-        doc.add(new Paragraph("VerbaFix — Analysis Report")
+        doc.add(new Paragraph("VerbaFix — " + (isRu ? "Отчёт об анализе речи" : "Analysis Report"))
                 .setFontSize(20).simulateBold());
-        doc.add(new Paragraph("File: " + record.getOriginalFilename())
-                .setFontSize(12));
-        doc.add(new Paragraph("Date: " + record.getCreatedAt().toString())
-                .setFontSize(10));
+        doc.add(new Paragraph((isRu ? "Файл: " : "File: ") + record.getOriginalFilename()).setFontSize(12));
+        doc.add(new Paragraph((isRu ? "Дата: " : "Date: ") + record.getCreatedAt().toString()).setFontSize(10));
         doc.add(new Paragraph(" "));
 
-        doc.add(new Paragraph("Transcript").setFontSize(14).simulateBold());
-        doc.add(new Paragraph(record.getTranscript() != null ? record.getTranscript() : "—")
-                .setFontSize(11));
+        doc.add(new Paragraph(isRu ? "Транскрипция" : "Transcript").setFontSize(14).simulateBold());
+        doc.add(new Paragraph(record.getTranscript() != null ? record.getTranscript() : "—").setFontSize(11));
         doc.add(new Paragraph(" "));
 
         Map fillers = (Map) report.getOrDefault("fillers", new HashMap<>());
         Map found = (Map) fillers.getOrDefault("found", new HashMap<>());
-        doc.add(new Paragraph("Filler Words: " + fillers.getOrDefault("total", 0))
+        doc.add(new Paragraph((isRu ? "Слова-паразиты: " : "Filler Words: ") + fillers.getOrDefault("total", 0))
                 .setFontSize(14).simulateBold());
-        found.forEach((word, count) ->
-                doc.add(new Paragraph("  • \"" + word + "\" — " + count + "x").setFontSize(11))
-        );
+        if (found.isEmpty()) {
+            doc.add(new Paragraph("  " + (isRu ? "Не обнаружено" : "None detected")).setFontSize(11));
+        } else {
+            found.forEach((word, count) ->
+                    doc.add(new Paragraph("  • \"" + word + "\" — " + count + "x").setFontSize(11)));
+        }
         doc.add(new Paragraph(" "));
 
         Map pauses = (Map) report.getOrDefault("pauses", new HashMap<>());
-        doc.add(new Paragraph("Pauses").setFontSize(14).simulateBold());
-        doc.add(new Paragraph("  Long pauses: " + pauses.getOrDefault("long_pauses_count", 0)).setFontSize(11));
-        doc.add(new Paragraph("  Speech duration: " + pauses.getOrDefault("speech_duration", 0) + "s").setFontSize(11));
-        doc.add(new Paragraph("  Total duration: " + pauses.getOrDefault("total_duration", 0) + "s").setFontSize(11));
+        doc.add(new Paragraph(isRu ? "Паузы" : "Pauses").setFontSize(14).simulateBold());
+        doc.add(new Paragraph("  " + (isRu ? "Длинных пауз: " : "Long pauses: ") + pauses.getOrDefault("long_pauses_count", 0)).setFontSize(11));
+        doc.add(new Paragraph("  " + (isRu ? "Время речи: " : "Speech duration: ") + pauses.getOrDefault("speech_duration", 0) + "s").setFontSize(11));
+        doc.add(new Paragraph("  " + (isRu ? "Общая длина: " : "Total duration: ") + pauses.getOrDefault("total_duration", 0) + "s").setFontSize(11));
+        doc.add(new Paragraph(" "));
+
+        Map repetitions = (Map) report.getOrDefault("repetitions", new HashMap<>());
+        doc.add(new Paragraph(isRu ? "Повторы слов" : "Word Repetitions").setFontSize(14).simulateBold());
+        doc.add(new Paragraph("  " + (isRu ? "Количество: " : "Count: ") + repetitions.getOrDefault("count", 0)).setFontSize(11));
         doc.add(new Paragraph(" "));
 
         List recs = (List) report.getOrDefault("recommendations", new ArrayList<>());
-        doc.add(new Paragraph("Recommendations").setFontSize(14).simulateBold());
+        doc.add(new Paragraph(isRu ? "Рекомендации" : "Recommendations").setFontSize(14).simulateBold());
         recs.forEach(r -> doc.add(new Paragraph("  • " + r).setFontSize(11)));
 
         doc.close();
         return out.toByteArray();
     }
+
+
     public ResponseEntity<Resource> cleanAudio(Long audioId) throws IOException {
         AudioRecord record = audioRecordRepository.findById(audioId)
                 .orElseThrow(() -> new RuntimeException("Not found"));
+
+        if (record.getCleanedFilePath() != null) {
+            Path path = Paths.get(record.getCleanedFilePath());
+            Resource resource = new FileSystemResource(path);
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_DISPOSITION,
+                            "attachment; filename=cleaned_" + record.getOriginalFilename())
+                    .contentType(MediaType.parseMediaType("audio/wav"))
+                    .body(resource);
+        }
 
         Map<String, String> request = new HashMap<>();
         request.put("file_path", record.getFilePath());
@@ -143,14 +160,18 @@ public class AudioAnalysisService {
         );
 
         String cleanedPath = (String) response.getBody().get("cleaned_path");
+
+        record.setCleanedFilePath(cleanedPath);
+        audioRecordRepository.save(record);
+
         Path path = Paths.get(cleanedPath);
         Resource resource = new FileSystemResource(path);
-
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         "attachment; filename=cleaned_" + record.getOriginalFilename())
                 .contentType(MediaType.parseMediaType("audio/wav"))
                 .body(resource);
     }
+
 
 }

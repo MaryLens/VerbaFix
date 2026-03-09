@@ -6,3 +6,5 @@ noisereduce
 soundfile
 numpy
 language-tool-python
+groq
+python-dotenv

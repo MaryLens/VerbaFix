@@ -50,12 +50,28 @@ public class AudioService {
                 .collect(Collectors.toList());
     }
 
-    private AudioRecordResponseDTO toResponse(AudioRecord r) {
+    public AudioRecordResponseDTO toResponse(AudioRecord r) {
         return new AudioRecordResponseDTO(
                 r.getId(), r.getOriginalFilename(),
                 r.getStatus(), r.getTranscript(),
-                r.getReportJson(), r.getCreatedAt()
+                r.getReportJson(), r.getCreatedAt(),
+                r.getCleanedFilePath() != null
         );
     }
+
+    public void deleteAudio(Long id, String username) {
+        AudioRecord record = audioRecordRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Not found"));
+        if (!record.getUser().getUsername().equals(username)) {
+            throw new RuntimeException("Access denied");
+        }
+        try { Files.deleteIfExists(Paths.get(record.getFilePath())); } catch (IOException ignored) {}
+        if (record.getCleanedFilePath() != null) {
+            try { Files.deleteIfExists(Paths.get(record.getCleanedFilePath())); } catch (IOException ignored) {}
+        }
+
+        audioRecordRepository.deleteById(id);
+    }
+
 }
 

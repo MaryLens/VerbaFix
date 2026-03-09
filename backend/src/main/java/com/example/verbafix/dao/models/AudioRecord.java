@@ -28,6 +28,8 @@ public class AudioRecord {
     @Column(columnDefinition = "text")
     private String reportJson;
 
+    private String cleanedFilePath;
+
     private LocalDateTime createdAt;
 
     @PrePersist
