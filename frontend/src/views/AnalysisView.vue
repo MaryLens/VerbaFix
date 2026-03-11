@@ -156,9 +156,9 @@ onMounted(async () => {
     const data = res.data
     const report = data.reportJson ? JSON.parse(data.reportJson) : null
 
-    isCleaned.value = data.isCleaned
+    isCleaned.value = data.cleaned
     originalAudioUrl.value = `http://localhost:8080/api/audio/${audioId}/stream`
-    if (data.isCleaned) {
+    if (data.cleaned) {
       cleanedAudioUrl.value = `http://localhost:8080/api/audio/${audioId}/stream-cleaned`
     }
 
