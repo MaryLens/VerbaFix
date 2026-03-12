@@ -3,6 +3,8 @@ package com.example.verbafix.web.dto;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 
+import java.util.Set;
+
 @Data
 @AllArgsConstructor
 public class UserProfileResponseDTO {
@@ -11,4 +13,5 @@ public class UserProfileResponseDTO {
     private String email;
     private String avatarUrl;
     private String token;
+    private Set<String> roles;
 }

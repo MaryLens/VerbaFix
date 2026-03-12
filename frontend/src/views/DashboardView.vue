@@ -2,10 +2,10 @@
   <main class="page">
     <div class="dash-header">
       <div>
-        <h2>My Dashboard</h2>
-        <p class="text-1-1-rem">Manage and review your speech analyses</p>
+        <h2>{{t.myDashboard}}</h2>
+        <p class="text-1-1-rem">{{t.dashDesc}}</p>
       </div>
-      <a href="/" class="btn-primary">+ New Analysis</a>
+      <a href="/" class="btn-primary">{{t.newAnalysis}}</a>
     </div>
 
     <div class="stats-row">
@@ -18,12 +18,12 @@
       </div>
     </div>
 
-    <h2 style="margin-top: 2rem">Recent Analyses</h2>
+    <h2 style="margin-top: 2rem">{{t.recentAnalyses}}</h2>
 
     <div v-if="analyses.length === 0" class="card-row"
          style="border: 2px dashed var(--color-border); margin-top: 1.5rem">
-      <p class="login-signup-footer" style="margin: 20px">🎙️ No analyses yet. Upload your first file on the <a href="/"
-         style="color: var(--color-primary)">Homepage</a>!</p>
+      <p class="login-signup-footer" style="margin: 20px">{{t.noAnalyses}} <a href="/"
+         style="color: var(--color-primary)">{{t.homepage}}</a>!</p>
     </div>
 
     <div v-else class="analyses-list">
@@ -39,25 +39,28 @@
           <button class="del-btn" @click="deleteAnalysis(a.id)">🗑</button>
         </div>
         <div class="container-row">
-          <span class="badge filler">{{ a.fillers }} fillers</span>
-          <span class="badge pause">{{ a.pauses }} pauses</span>
+          <span class="badge filler">{{ a.fillers }} {{t.fillers}}</span>
+          <span class="badge pause">{{ a.pauses }} {{t.pauses}}</span>
         </div>
-        <a :href="`/analysis/${a.id}`" class="btn-primary" style="max-width:300px; width:100%">View Report →</a>
+        <a :href="`/analysis/${a.id}`" class="btn-primary" style="max-width:300px; width:100%">{{t.viewReport}}</a>
       </div>
     </div>
   </main>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import axios from 'axios'
+import {useLocale} from '@/composables/useLocale.js'
 
+const {t} = useLocale()
 const analyses = ref([])
-const stats = ref([
-  { icon: '📁', value: '0', label: 'Total Analyses' },
-  { icon: '🔎', value: '0', label: 'Filler Words Found' },
-  { icon: '⏸️', value: '0', label: 'Pauses Detected' },
-  { icon: '✨', value: '0', label: 'Files Cleaned' },
+const statValues = ref({ total: '0', fillers: '0', pauses: '0', cleaned: '0' })
+const stats = computed(() => [
+  { icon: '📁', value: statValues.value.total,   label: t.value.totalAnalyses },
+  { icon: '🔎', value: statValues.value.fillers,  label: t.value.fillersFound },
+  { icon: '⏸️', value: statValues.value.pauses,   label: t.value.pausesDetected },
+  { icon: '✨', value: statValues.value.cleaned,  label: t.value.filesCleaned },
 ])
 async function deleteAnalysis(id) {
   if (!confirm('Delete this analysis?')) return
@@ -65,10 +68,10 @@ async function deleteAnalysis(id) {
     headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
   })
   analyses.value = analyses.value.filter(a => a.id !== id)
-  stats.value[0].value = analyses.value.length
-  stats.value[1].value = analyses.value.reduce((sum, a) => sum + (Number(a.fillers) || 0), 0)
-  stats.value[2].value = analyses.value.reduce((sum, a) => sum + (Number(a.pauses) || 0), 0)
-  stats.value[3].value = analyses.value.filter(a => a.cleaned).length
+  statValues.value.total = analyses.value.length
+  statValues.value.fillers = analyses.value.reduce((sum, a) => sum + (Number(a.fillers) || 0), 0)
+  statValues.value.pauses = analyses.value.reduce((sum, a) => sum + (Number(a.pauses) || 0), 0)
+  statValues.value.cleaned = analyses.value.filter(a => a.cleaned).length
 }
 
 
@@ -97,10 +100,10 @@ onMounted(async () => {
     const totalPauses = analyses.value.reduce((sum, a) => sum + (Number(a.pauses) || 0), 0)
     const cleaned = analyses.value.filter(a => a.cleaned).length
 
-    stats.value[0].value = total
-    stats.value[1].value = totalFillers
-    stats.value[2].value = totalPauses
-    stats.value[3].value = cleaned
+    statValues.value.total = total
+    statValues.value.fillers = totalFillers
+    statValues.value.pauses = totalPauses
+    statValues.value.cleaned = cleaned
 
   } catch (e) {
     console.error(e)
@@ -157,12 +160,12 @@ function formatDuration(seconds) {
 
 .filler {
   background: var(--color-bg-filed);
-  color: var(--color-primary);
+  color: var(--purple-cold);
 }
 
 .pause {
   background: var(--color-bg-filed);
-  color: var(--color-primary);
+  color: var(--purple-hot);
 }
 
 .del-btn {

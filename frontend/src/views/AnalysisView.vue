@@ -1,16 +1,16 @@
 <template>
   <main class="page">
-    <a href="/dashboard" class="text-link-purple">← Back to Dashboard</a>
+    <a href="/dashboard" class="text-link-purple">{{t.backToDash}}</a>
     <div class="analysis-header">
       <div class="container-column" style="align-self: center; width: 100%">
-        <h2 style="text-align: start; width: 100%">Analysis Report</h2>
+        <h2 style="text-align: start; width: 100%">{{t.analysisReport}}</h2>
         <p style="text-align: start; width: 100%" class="text-1-1-rem">🎵 {{ filename }} · {{ duration }} · {{
             date
           }}</p>
       </div>
       <div class="container-column" style="width: 100%; max-width: 300px">
         <button class="btn-outline" style="width: 100%; font-size: 1rem"
-                @click="downloadPdf">⬇ Download PDF
+                @click="downloadPdf">{{t.downloadPdf}}
         </button>
         <button
             v-if="!isCleaned"
@@ -18,14 +18,14 @@
             style="width:100%; font-size:1rem"
             :disabled="cleaningLoading"
             @click="cleanAudio">
-          {{ cleaningLoading ? '⏳ Cleaning...' : '✨ Clean Audio' }}
+          {{ cleaningLoading ? t.cleaning : t.cleanAudio }}
         </button>
         <button
             v-else
             class="btn-outline"
             style="width:100%; font-size:1rem"
             @click="downloadCleaned">
-          ⬇ Download Cleaned
+          {{t.downloadCleaned}}
         </button>
 
       </div>
@@ -38,14 +38,14 @@
       </div>
     </div>
     <div class="card-column" style="width:100%; margin-top:1.5rem">
-      <h2 style="align-self:flex-start">🎧 Listen</h2>
+      <h2 style="align-self:flex-start">{{t.listen}}</h2>
       <div class="container-row" style="width:100%; flex-wrap:wrap; gap:1.5rem">
         <div class="player-block">
-          <p class="text-0-9-rem">Original recording</p>
+          <p class="text-0-9-rem">{{t.original}}</p>
           <audio controls :src="originalAudioUrl" style="width:100%; margin-top:0.5rem"></audio>
         </div>
         <div class="player-block" v-if="isCleaned">
-          <p class="text-0-9-rem">Cleaned recording</p>
+          <p class="text-0-9-rem">{{t.cleaned}}</p>
           <audio controls :src="cleanedAudioUrl" style="width:100%; margin-top:0.5rem"></audio>
         </div>
       </div>
@@ -53,14 +53,14 @@
 
     <div class="container-row" style="margin-top: 1.5rem; align-items: stretch;">
       <div class="card-column">
-        <h2>📝 Transcript</h2>
+        <h2>{{t.transcript}}</h2>
         <div class="transcript">
-          <p>{{ transcript || 'Transcript will appear here after analysis...' }}</p>
+          <p>{{ transcript || t.noTranscript }}</p>
         </div>
       </div>
 
       <div class="card-column" style="max-width: 450px">
-        <h2>🔎 Filler Words</h2>
+        <h2>{{t.fillerSection}}</h2>
         <div class="container-column" style="width: 100%; max-width: 180px">
           <div class="container-row" style="width: 100%; max-width: 180px" v-for="f in fillerWords" :key="f.word">
             <span class="filler-word">{{ f.word }}</span>
@@ -69,11 +69,10 @@
             </div>
             <span class="text-0-9-rem" style="color: var(--color-text-purple)">{{ f.count }}x</span>
           </div>
-          <p v-if="fillerWords.length === 0" class="text-0-9-rem" style="color: var(--color-text-purple)">No filler
-            words detected yet</p>
+          <p v-if="fillerWords.length === 0" class="text-0-9-rem" style="color: var(--color-text-purple)">{{t.noFillers}}</p>
         </div>
 
-        <h2 style="margin-top:1rem">💡 Recommendations</h2>
+        <h2 style="margin-top:1rem">{{t.recommendations}}</h2>
         <ul class="text-0-9-rem" style="color: var(--color-text-purple)">
           <li v-for="(r, i) in recommendations" :key="i">{{ r }}</li>
         </ul>
@@ -83,10 +82,12 @@
 </template>
 
 <script setup>
-import {onMounted, ref} from 'vue'
+import {computed, onMounted, ref} from 'vue'
 import {useRoute} from 'vue-router'
 import axios from 'axios'
+import {useLocale} from '@/composables/useLocale.js'
 
+const {t} = useLocale()
 const route = useRoute()
 const filename = ref('—')
 const duration = ref('—')
@@ -94,11 +95,12 @@ const date = ref('—')
 const transcript = ref('')
 const fillerWords = ref([])
 const recommendations = ref([])
-const metrics = ref([
-  {label: 'Filler Words', value: '—', color: '#c084fc'},
-  {label: 'Long Pauses', value: '—', color: '#818cf8'},
-  {label: 'Speech Duration', value: '—', color: '#34d399'},
-  {label: 'Repetitions', value: '—', color: '#f59e0b'},
+const metricValues = ref({ fillers: '0', pauses: '0', duration: '0', repetitions: '0' })
+const metrics = computed(() =>[
+  {label: t.value.fillerWords, value: metricValues.value.fillers, color: '#c084fc'},
+  {label: t.value.longPauses, value: metricValues.value.pauses, color: '#818cf8'},
+  {label: t.value.speechDuration, value: metricValues.value.duration, color: '#34d399'},
+  {label: t.value.repetitions, value: metricValues.value.repetitions, color: '#f59e0b'},
 ])
 const isCleaned = ref(false)
 const cleaningLoading = ref(false)
@@ -171,10 +173,10 @@ onMounted(async () => {
           ? `${Math.floor(report.pauses.total_duration / 60)}:${Math.floor(report.pauses.total_duration % 60).toString().padStart(2, '0')}`
           : '—'
 
-      metrics.value[0].value = report.fillers?.total ?? '—'
-      metrics.value[1].value = report.pauses?.long_pauses_count ?? '—'
-      metrics.value[2].value = report.pauses?.speech_duration ? report.pauses.speech_duration + 's' : '—'
-      metrics.value[3].value = report.repetitions?.count ?? '—'
+      metricValues.value.fillers = report.fillers?.total ?? '—'
+      metricValues.value.pauses = report.pauses?.long_pauses_count ?? '—'
+      metricValues.value.duration = report.pauses?.speech_duration ? report.pauses.speech_duration + 's' : '—'
+      metricValues.value.repetitions = report.repetitions?.count ?? '—'
 
       recommendations.value = report.recommendations || []
 

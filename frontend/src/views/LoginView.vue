@@ -2,29 +2,29 @@
   <main class="page">
     <div class="login-signup-card">
       <img src="@/assets/logo.svg" alt="VerbaFix" class="logo-img" />
-      <h1>Welcome back</h1>
-      <p class="text-1-1-rem" style="margin-top: 0.2rem">Sign in to your VerbaFix account</p>
+      <h1>{{t.welcomeBack}}</h1>
+      <p class="text-1-1-rem" style="margin-top: 0.2rem">{{t.loginDesc}}</p>
 
       <form @submit.prevent="handleLogin" class="login-signup-form">
         <div class="field">
-          <label>Username</label>
-          <input v-model="form.username" type="text" placeholder="Enter your username" required />
+          <label>{{t.username}}</label>
+          <input v-model="form.username" type="text" :placeholder=t.usernameDesc required />
         </div>
         <div class="field">
-          <label>Password</label>
-          <input v-model="form.password" type="password" placeholder="Enter your password" required />
+          <label>{{t.password}}</label>
+          <input v-model="form.password" type="password" :placeholder=t.passwordDesc required />
         </div>
 
         <p v-if="error" class="error-msg">{{ error }}</p>
 
         <button type="submit" class="btn-primary btn-form" :disabled="loading">
-          <span v-if="!loading">Log In</span>
-          <span v-else>⏳ Signing in...</span>
+          <span v-if="!loading">{{t.login}}</span>
+          <span v-else>{{t.signingIn}}</span>
         </button>
       </form>
 
       <p class="login-signup-footer">
-        Don't have an account? <a href="/register">Sign Up</a>
+        {{t.dontHaveAcc}} <a href="/register">{{t.signup}}</a>
       </p>
     </div>
   </main>
@@ -35,7 +35,9 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { loginUser } from '../api/auth.js'
 import axios from "axios";
+import {useLocale} from '@/composables/useLocale.js'
 
+const {t} = useLocale()
 const router = useRouter()
 const loading = ref(false)
 const error = ref('')

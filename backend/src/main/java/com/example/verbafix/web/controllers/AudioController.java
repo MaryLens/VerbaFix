@@ -9,10 +9,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -45,20 +47,20 @@ public class AudioController {
     public ResponseEntity<AudioRecordResponseDTO> analyze(
             @PathVariable Long id,
             Principal principal) {
+        getOwnedRecord(id, principal.getName());
         return ResponseEntity.ok(audioAnalysisService.analyze(id));
     }
 
     @GetMapping("/{id}/report")
     public ResponseEntity<AudioRecordResponseDTO> getReport(
-            @PathVariable Long id,
-            Principal principal) {
-        AudioRecord record = audioRecordRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Not found"));
-        return ResponseEntity.ok(audioAnalysisService.toResponse(record));
+            @PathVariable Long id, Principal principal) {
+        AudioRecord audioRecord = getOwnedRecord(id, principal.getName());
+        return ResponseEntity.ok(audioAnalysisService.toResponse(audioRecord));
     }
 
     @GetMapping("/{id}/pdf")
-    public ResponseEntity<byte[]> downloadPdf(@PathVariable Long id) throws IOException {
+    public ResponseEntity<byte[]> downloadPdf(@PathVariable Long id, Principal principal) throws IOException {
+        getOwnedRecord(id, principal.getName());
         byte[] pdf = audioAnalysisService.generatePdf(id);
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=report_" + id + ".pdf")
@@ -67,17 +69,17 @@ public class AudioController {
     }
 
     @GetMapping("/{id}/clean")
-    public ResponseEntity<Resource> cleanAudio(@PathVariable Long id) throws IOException {
+    public ResponseEntity<Resource> cleanAudio(@PathVariable Long id, Principal principal) throws IOException {
+        getOwnedRecord(id, principal.getName());
         return audioAnalysisService.cleanAudio(id);
     }
 
     @GetMapping("/{id}/stream")
-    public ResponseEntity<Resource> streamAudio(@PathVariable Long id) throws IOException {
-        AudioRecord record = audioRecordRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Not found"));
-        Path path = Paths.get(record.getFilePath());
+    public ResponseEntity<Resource> streamAudio(@PathVariable Long id, Principal principal) throws IOException {
+        AudioRecord audioRecord = getOwnedRecord(id, principal.getName());
+        Path path = Paths.get(audioRecord.getFilePath());
         Resource resource = new FileSystemResource(path);
-        String contentType = record.getOriginalFilename().endsWith(".mp3")
+        String contentType = audioRecord.getOriginalFilename().endsWith(".mp3")
                 ? "audio/mpeg" : "audio/wav";
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(contentType))
@@ -85,16 +87,12 @@ public class AudioController {
     }
 
     @GetMapping("/{id}/stream-cleaned")
-    public ResponseEntity<Resource> streamCleaned(@PathVariable Long id) throws IOException {
-        AudioRecord record = audioRecordRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Not found"));
-        if (record.getCleanedFilePath() == null)
-            return ResponseEntity.notFound().build();
-        Path path = Paths.get(record.getCleanedFilePath());
-        Resource resource = new FileSystemResource(path);
+    public ResponseEntity<Resource> streamCleaned(@PathVariable Long id, Principal principal) throws IOException {
+        AudioRecord audioRecord = getOwnedRecord(id, principal.getName());
+        Path path = Paths.get(audioRecord.getCleanedFilePath());
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType("audio/wav"))
-                .body(resource);
+                .body(new FileSystemResource(path));
     }
 
     @DeleteMapping("/{id}")
@@ -102,6 +100,15 @@ public class AudioController {
         audioService.deleteAudio(id, principal.getName());
         return ResponseEntity.noContent().build();
     }
+
+    private AudioRecord getOwnedRecord(Long id, String username) {
+        AudioRecord audioRecord = audioRecordRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (!audioRecord.getUser().getUsername().equals(username))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        return audioRecord;
+    }
+
 
 }
 

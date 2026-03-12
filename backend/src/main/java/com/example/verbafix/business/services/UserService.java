@@ -58,7 +58,8 @@ public class UserService {
                 user.getUsername(),
                 user.getEmail(),
                 user.getAvatarUrl(),
-                null
+                null,
+                user.getRoles()
         );
     }
 
@@ -80,7 +81,7 @@ public class UserService {
 
         return new UserProfileResponseDTO(
                 user.getId(), user.getUsername(),
-                user.getEmail(), user.getAvatarUrl(), newToken
+                user.getEmail(), user.getAvatarUrl(), newToken, user.getRoles()
         );
     }
 
@@ -98,7 +99,7 @@ public class UserService {
         user.setAvatarUrl("/uploads/avatars/" + filename);
         userRepository.save(user);
 
-        return new UserProfileResponseDTO(user.getId(), user.getUsername(), user.getEmail(), user.getAvatarUrl(), null);
+        return new UserProfileResponseDTO(user.getId(), user.getUsername(), user.getEmail(), user.getAvatarUrl(), null, user.getRoles());
     }
 
 }

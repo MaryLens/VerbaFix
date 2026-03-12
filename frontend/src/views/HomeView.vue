@@ -1,18 +1,17 @@
 <template>
   <main class="page">
     <div class="container-column">
-      <h1 class="app-name">Speech Analysis Powered by AI</h1>
-      <p class="text-1-1-rem" style="margin-top: 1rem">Upload your audio or video — VerbaFix will detect filler words,
-        stutters and pauses, and generate a detailed report</p>
+      <h1 class="app-name">{{ t.heroTitle }}</h1>
+      <p class="text-1-1-rem" style="margin-top: 1rem">{{ t.heroDesc }}</p>
     </div>
 
     <div class="card-to-hover upload-card">
       <div class="mode-tabs">
         <button :class="['tab-btn', mode === 'upload' ? 'tab-active' : '']" @click="switchMode('upload')">
-          📂 Upload File
+          {{ t.uploadTab }}
         </button>
         <button :class="['tab-btn', mode === 'record' ? 'tab-active' : '']" @click="switchMode('record')">
-          🎙️ Record Audio
+          {{ t.recordTab }}
         </button>
       </div>
 
@@ -23,11 +22,11 @@
              @drop.prevent="handleDrop"
              :class="{ dragging: isDragging }">
           <div class="upload-icon">📂</div>
-          <p style="font-size: 1.1rem">Drag & drop or <span class="browse-link">browse file</span></p>
+          <p style="font-size: 1.1rem">{{ t.dragDrop }} <span class="browse-link">{{ t.browse }}</span></p>
           <p class="text-0-9-rem" style="margin-top: 0.5rem; color: var(--color-text-purple)">
-            MP3, WAV, MP4 · up to 500 MB
+            {{ t.formats }}
           </p>
-          <input ref="fileInput" type="file" accept=".mp3,.wav,.mp4" @change="handleFileSelect" hidden />
+          <input ref="fileInput" type="file" accept=".mp3,.wav,.mp4" @change="handleFileSelect" hidden/>
         </div>
 
         <div v-else class="file-selected">
@@ -38,10 +37,10 @@
               <p class="text-0-9-rem" style="color: var(--color-text-purple)">{{ formatSize(file.size) }}</p>
             </div>
           </div>
-          <div class="container-row" style="gap: 0.8rem; margin-top: 1rem">
-            <button class="btn-outline" style="flex: 1" @click="removeFile">✕ Remove</button>
-            <button class="btn-primary" style="flex: 2" @click="analyze" :disabled="loading">
-              {{ loading ? '⏳ Processing...' : '🔍 Analyze Speech' }}
+          <div class="container-row" style="gap: 0.8rem; margin-top: 1rem; width: 100%; max-width: 500px">
+            <button class="btn-outline" style="flex: 1" @click="removeFile">{{ t.remove }}</button>
+            <button class="btn-primary" style="flex: 1" @click="analyze" :disabled="loading">
+              {{ loading ? t.processing : t.analyze }}
             </button>
           </div>
         </div>
@@ -52,25 +51,26 @@
         <div v-if="!recordedBlob">
           <div class="upload-icon">{{ isRecording ? '🔴' : '🎙️' }}</div>
           <p class="text-1-1-rem">
-            {{ isRecording ? 'Recording... ' + formatTime(recordSeconds) : 'Press button to start recording' }}
+            {{ isRecording ? t.recording + formatTime(recordSeconds) : t.pressRec }}
           </p>
           <div style="margin-top: 1.2rem">
-            <button v-if="!isRecording" class="btn-primary" style="font-size: 1.1rem; padding: 0.7rem 2rem" @click="startRecording">
-              🎙️ Start Recording
+            <button v-if="!isRecording" class="btn-primary" style="font-size: 1.1rem; padding: 0.7rem 2rem"
+                    @click="startRecording">
+              {{ t.startRec }}
             </button>
             <button v-else class="stop-btn" @click="stopRecording">
-              ⏹ Stop Recording
+              {{ t.stopRec }}
             </button>
           </div>
         </div>
 
         <div v-else class="file-selected">
-          <p class="text-1-1-rem" style="margin-bottom: 0.8rem">✅ Recording ready</p>
+          <p class="text-1-1-rem" style="margin-bottom: 0.8rem">{{ t.recReady }}</p>
           <audio controls :src="recordedUrl" style="width: 100%; max-width: 500px"></audio>
-          <div class="container-row" style="gap: 0.8rem; margin-top: 1rem">
-            <button class="btn-outline" style="flex: 1" @click="resetRecording">🔄 Re-record</button>
-            <button class="btn-primary" style="flex: 2" @click="analyzeRecorded" :disabled="loading">
-              {{ loading ? '⏳ Processing...' : '🔍 Analyze Speech' }}
+          <div class="container-row" style="gap: 0.8rem; margin-top: 1rem; width: 100%; max-width: 500px">
+            <button class="btn-outline" style="flex: 1" @click="resetRecording">{{ t.reRecord }}</button>
+            <button class="btn-primary" style="flex: 1" @click="analyzeRecorded" :disabled="loading">
+              {{ loading ? t.processing : t.analyze }}
             </button>
           </div>
         </div>
@@ -91,7 +91,11 @@
 <script setup>
 import {ref} from 'vue'
 import axios from 'axios'
-import { useRouter } from 'vue-router'
+import {useRouter} from 'vue-router'
+import {useLocale} from '@/composables/useLocale.js'
+import { computed } from 'vue'
+
+const {t} = useLocale()
 
 const file = ref(null)
 const loading = ref(false)
@@ -109,24 +113,8 @@ let mediaRecorder = null
 let recordChunks = []
 let timerInterval = null
 
-const features = [
-  {
-    icon: '🔎',
-    title: 'Filler Words',
-    desc: 'Detects "um", "uh", "like" and other filler words with exact count and position'
-  },
-  {icon: '⏸️', title: 'Pauses & Stutters', desc: 'Analyzes pause duration and frequency, detects stuttering patterns'},
-  {
-    icon: '📊',
-    title: 'Detailed Report',
-    desc: 'Get a PDF report with full statistics and recommendations to improve your speech'
-  },
-  {
-    icon: '✨',
-    title: 'Audio Cleanup',
-    desc: 'Automatically removes noise and filler words, producing an enhanced version of your recording'
-  },
-]
+const features = computed(() => t.value.features)
+
 function switchMode(newMode) {
   mode.value = newMode
   file.value = null
@@ -176,7 +164,7 @@ async function analyze() {
     const audioId = res.data.id
 
     await axios.post(`http://localhost:8080/api/audio/${audioId}/analyze`, {}, {
-      headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+      headers: {Authorization: `Bearer ${localStorage.getItem('token')}`}
     })
     router.push(`/analysis/${audioId}`)
   } catch (e) {
@@ -193,14 +181,14 @@ function formatTime(s) {
 }
 
 async function startRecording() {
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+  const stream = await navigator.mediaDevices.getUserMedia({audio: true})
   mediaRecorder = new MediaRecorder(stream)
   recordChunks = []
   recordSeconds.value = 0
 
   mediaRecorder.ondataavailable = e => recordChunks.push(e.data)
   mediaRecorder.onstop = () => {
-    const blob = new Blob(recordChunks, { type: 'audio/wav' })
+    const blob = new Blob(recordChunks, {type: 'audio/wav'})
     recordedBlob.value = blob
     recordedUrl.value = URL.createObjectURL(blob)
     stream.getTracks().forEach(t => t.stop())
@@ -237,7 +225,7 @@ async function analyzeRecorded() {
     })
     const audioId = res.data.id
     await axios.post(`http://localhost:8080/api/audio/${audioId}/analyze`, {}, {
-      headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+      headers: {Authorization: `Bearer ${localStorage.getItem('token')}`}
     })
     router.push(`/analysis/${audioId}`)
   } catch (e) {
@@ -263,6 +251,7 @@ async function analyzeRecorded() {
   width: 100%;
   align-items: center;
 }
+
 .upload-inner {
   padding: 2rem;
 }
@@ -292,6 +281,7 @@ async function analyzeRecorded() {
 .remove-btn:hover {
   color: var(--color-primary-hover);
 }
+
 .mode-tabs {
   display: flex;
   border-bottom: 1px solid var(--color-border);

@@ -2,30 +2,36 @@
   <header class="header">
     <div class="header-inner">
       <a href="/" class="logo">
-        <img src="@/assets/logo.svg" alt="VerbaFix" class="logo-img" />
+        <img src="@/assets/logo.svg" alt="VerbaFix" class="logo-img"/>
         <span class="logo-text">erba<span class="accent">Fix</span></span>
       </a>
       <nav class="nav">
 
+        <div class="lang-switch">
+          <button :class="['lang-btn', locale === 'en' ? 'lang-active' : '']" @click="setLocale('en')">EN</button>
+          <span class="lang-divider">|</span>
+          <button :class="['lang-btn', locale === 'ru' ? 'lang-active' : '']" @click="setLocale('ru')">RU</button>
+        </div>
+
         <template v-if="!isLoggedIn">
-          <a class="text-link-purple" href="/login">Log In</a>
-          <a href="/register" class="btn-primary">Sign Up</a>
+          <a class="text-link-purple" href="/login">{{ t.login }}</a>
+          <a href="/register" class="btn-primary">{{ t.signup }}</a>
         </template>
 
         <template v-else>
-          <a v-if="isAdmin" href="/admin" class="text-link-purple">Dashboard</a>
-          <a v-else href="/dashboard" class="text-link-purple">Dashboard</a>
+          <a v-if="isAdmin" href="/admin" class="text-link-purple">{{ t.dashboard }}</a>
+          <a v-else href="/dashboard" class="text-link-purple">{{ t.dashboard }}</a>
 
           <a href="/profile" class="avatar-nav">
             <img v-if="avatarUrl"
                  :src="`http://localhost:8080${avatarUrl}`"
-                 class="avatar-nav-img" alt="avatar" />
+                 class="avatar-nav-img" alt="avatar"/>
             <div v-else class="avatar-nav-placeholder">
               {{ initials }}
             </div>
           </a>
 
-          <a class="text-link-purple" @click="logout" style="cursor:pointer">Log Out</a>
+          <a class="text-link-purple" @click="logout" style="cursor:pointer">{{ t.logout }}</a>
         </template>
 
       </nav>
@@ -34,9 +40,11 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import {computed, onMounted} from 'vue'
+import {useRouter} from 'vue-router'
+import {useLocale} from '@/composables/useLocale.js'
 
+const {locale, t, setLocale} = useLocale()
 const router = useRouter()
 
 const isLoggedIn = computed(() => !!localStorage.getItem('token'))
@@ -73,6 +81,7 @@ function logout() {
   top: 0;
   z-index: 100;
 }
+
 .header-inner {
   max-width: 1200px;
   margin: 0 auto;
@@ -81,6 +90,7 @@ function logout() {
   justify-content: space-between;
   height: 64px;
 }
+
 .logo {
   display: flex;
   align-items: center;
@@ -89,10 +99,22 @@ function logout() {
   text-decoration: none;
 }
 
-.logo-text { color: var(--color-text); }
+.logo-text {
+  color: var(--color-text);
+}
 
-.nav { display: flex; align-items: center; gap: 1.5rem; font-size: 0.9rem; }
-.avatar-nav { display: flex; align-items: center; }
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  font-size: 0.9rem;
+}
+
+.avatar-nav {
+  display: flex;
+  align-items: center;
+}
+
 .avatar-nav-img {
   width: 34px;
   height: 34px;
@@ -101,7 +123,11 @@ function logout() {
   border: 2px solid var(--color-primary);
   transition: border-color 0.2s;
 }
-.avatar-nav-img:hover { border-color: var(--color-primary-hover); }
+
+.avatar-nav-img:hover {
+  border-color: var(--color-primary-hover);
+}
+
 .avatar-nav-placeholder {
   width: 34px;
   height: 34px;
@@ -116,7 +142,44 @@ function logout() {
   border: 2px solid var(--color-border-hover);
   transition: border-color 0.2s;
 }
-.avatar-nav-placeholder:hover { border-color: var(--color-primary-hover); }
+
+.avatar-nav-placeholder:hover {
+  border-color: var(--color-primary-hover);
+}
+
+.lang-switch {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  background: var(--color-bg-filed);
+  border-radius: 8px;
+  padding: 0.2rem 0.4rem;
+}
+
+.lang-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-text-purple);
+  padding: 0.2rem 0.4rem;
+  border-radius: 6px;
+  transition: all 0.2s;
+}
+
+.lang-btn:hover {
+  color: var(--color-primary);
+}
+
+.lang-active {
+  color: var(--color-primary) !important;
+}
+
+.lang-divider {
+  color: var(--color-border);
+  font-size: 0.8rem;
+}
 
 
 </style>
